@@ -1,0 +1,71 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Flask Translator with COMET</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Language Translator</h1>
+        <form id="translate-form">
+            <label for="text">Text to translate</label>
+            <textarea id="text" rows="4" placeholder="Enter text here"></textarea>
+
+            <div class="row">
+                <div class="col">
+                    <label for="src_lang">Source language code</label>
+                    <input type="text" id="src_lang" value="en">
+                </div>
+                <div class="col">
+                    <label for="tgt_lang">Target language code</label>
+                    <input type="text" id="tgt_lang" value="fr">
+                </div>
+            </div>
+
+            <label for="reference">Reference translation (optional, improves COMET scoring)</label>
+            <textarea id="reference" rows="2" placeholder="Provide a reference translation if available"></textarea>
+
+            <button type="submit">Translate</button>
+        </form>
+
+        <div class="result">
+            <h2>Translation</h2>
+            <pre id="translation"></pre>
+            <h3>COMET score: <span id="comet-score"></span></h3>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById("translate-form").addEventListener("submit", async function (e) {
+            e.preventDefault();
+
+            const payload = {
+                text: document.getElementById("text").value,
+                src_lang: document.getElementById("src_lang").value,
+                tgt_lang: document.getElementById("tgt_lang").value,
+                reference: document.getElementById("reference").value || null
+            };
+
+            const res = await fetch("/api/translate", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                alert("Error: " + (err.error || res.statusText));
+                return;
+            }
+
+            const data = await res.json();
+            document.getElementById("translation").innerText = data.translation;
+            document.getElementById("comet-score").innerText = (data.comet_score || 0).toFixed(4);
+        });
+    </script>
+</body>
+</html>
